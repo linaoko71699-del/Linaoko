@@ -748,6 +748,128 @@ html.eyecare #home .lead-sub{color:var(--ink);}
   </div>
 </div>
 
+<script id="rcp-ov" type="application/json">{}</script>
+<script>
+(function(){
+  var holder=document.getElementById('rcp-ov'), DATA={};
+  try{DATA=JSON.parse(holder.textContent||'{}');}catch(e){DATA={};}
+  DATA.el=DATA.el||{}; DATA.add=DATA.add||[]; DATA.vars=DATA.vars||{}; DATA.fonts=DATA.fonts||{};
+  var IMGS={}, touched=new Set();
+  var R=window.RCP={data:DATA,imgs:IMGS,touched:touched};
+
+  R.mode=function(){return window.innerWidth<760?'m':'d';};
+  R.theme=function(){return document.documentElement.classList.contains('eyecare')?'n':'l';};
+  R.unit=function(){return Math.min(window.innerWidth,1080)/100;};
+  function esc(s){return (window.CSS&&CSS.escape)?CSS.escape(s):String(s).replace(/([^\w-])/g,'\\$1');}
+  R.keyOf=function(el){
+    var p=[], first=true;
+    while(el&&el!==document.body&&el!==document.documentElement){
+      if(el.id&&el.id.indexOf('rcp')!==0){p.unshift('#'+esc(el.id));return p.join('>');}
+      var par=el.parentElement; if(!par) break;
+      p.unshift(el.tagName.toLowerCase()+':nth-child('+(Array.prototype.indexOf.call(par.children,el)+1)+')');
+      el=par;
+    }
+    return 'body>'+p.join('>');
+  };
+  R.q=function(k){try{return document.querySelector(k);}catch(e){return null;}};
+  function resolve(s){ if(s&&String(s).indexOf('rcpimg:')===0) return IMGS[String(s).slice(7)]||''; return s; }
+  function setP(el,p,v){
+    var rp=el.__rp||(el.__rp={});
+    if(v!==''&&v!=null){ if(el.style.getPropertyValue(p)!==v) el.style.setProperty(p,v); rp[p]=1; }
+    else if(rp[p]){ el.style.removeProperty(p); delete rp[p]; }
+  }
+  var U='var(--u)';
+  function cu(n){return 'calc('+U+'*'+n+')';}
+  function styles(el,rec){
+    var th=R.theme(), S=(rec.st&&rec.st[th])||{}, F=rec.fx||{};
+    setP(el,'color',S.color||'');
+    setP(el,'background-color',S.bg||'');
+    setP(el,'font-weight',F.fw?'900':'');
+    setP(el,'text-align',F.ta||'');
+    setP(el,'letter-spacing',F.ls!=null&&F.ls!==''?F.ls+'em':'');
+    setP(el,'line-height',F.lh!=null&&F.lh!==''?String(F.lh):'');
+    setP(el,'opacity',F.op!=null&&F.op!==''&&F.op<1?String(F.op):'');
+  }
+  R.resetEl=function(el){
+    var rp=el.__rp||{}; Object.keys(rp).forEach(function(p){el.style.removeProperty(p);}); el.__rp={};
+    el.removeAttribute('data-rcp-hide');
+    if(el.__oh!=null){el.innerHTML=el.__oh; el.__oh=null; el.__rh=null;}
+    if(el.__os!=null){el.setAttribute('src',el.__os); el.__os=null;}
+    touched.delete(el);
+  };
+  R.applyEl=function(el,rec){
+    if(!el||!rec) return;
+    el.__rk=el.__rk||R.keyOf(el); touched.add(el);
+    var L=rec[R.mode()]||{};
+    if(rec.html!=null&&el.__rh!==rec.html&&!el.isContentEditable){
+      if(el.__oh==null) el.__oh=el.innerHTML;
+      el.innerHTML=rec.html; el.__rh=rec.html;
+    }
+    if(rec.src&&el.tagName==='IMG'){
+      var s=resolve(rec.src);
+      if(s&&el.getAttribute('src')!==s){ if(el.__os==null) el.__os=el.getAttribute('src'); el.setAttribute('src',s); }
+    }
+    if(rec.hide) el.setAttribute('data-rcp-hide','1'); else el.removeAttribute('data-rcp-hide');
+    setP(el,'translate',(L.x||L.y)?cu(L.x||0)+' '+cu(L.y||0):'');
+    setP(el,'rotate',L.r?L.r+'deg':'');
+    setP(el,'width',L.w!=null?cu(L.w):'');
+    setP(el,'height',L.h!=null?cu(L.h):'');
+    setP(el,'font-size',L.fs!=null?cu(L.fs):'');
+    styles(el,rec);
+  };
+  R.applyAdd=function(n,rec,i){
+    var L=rec[R.mode()]||rec.d||{};
+    n.style.zIndex=(i||0)+1;
+    n.style.left='calc(50% + '+U+'*'+(L.x||0)+')';
+    n.style.top=cu(L.y||0);
+    n.style.width=L.w!=null?cu(L.w):'';
+    n.style.height=L.h!=null?cu(L.h):'';
+    n.style.rotate=L.r?L.r+'deg':'';
+    n.style.fontSize=L.fs!=null?cu(L.fs):'';
+    if(rec.type==='text'&&n.__rh!==rec.html&&!n.isContentEditable){ n.innerHTML=rec.html||''; n.__rh=rec.html; }
+    if(rec.type==='img'){ var s=resolve(rec.src); if(s&&n.getAttribute('src')!==s) n.setAttribute('src',s); }
+    n.setAttribute('data-rcp-type',rec.type);
+    styles(n,rec);
+  };
+  R.renderAdded=function(){
+    var seen={};
+    DATA.add.forEach(function(rec,i){
+      var page=document.getElementById(rec.page); if(!page) return;
+      var layer=null; for(var c=0;c<page.children.length;c++){ if(page.children[c].classList&&page.children[c].classList.contains('rcp-layer')) layer=page.children[c]; }
+      if(!layer){layer=document.createElement('div');layer.className='rcp-layer';page.appendChild(layer);}
+      var n=layer.querySelector('[data-aid="'+rec.id+'"]');
+      if(!n){ n=document.createElement(rec.type==='img'?'img':'div'); n.className='rcp-add'; n.setAttribute('data-aid',rec.id); if(rec.type==='img') n.setAttribute('alt',''); layer.appendChild(n); }
+      R.applyAdd(n,rec,i); seen[rec.id]=1;
+    });
+    document.querySelectorAll('.rcp-add').forEach(function(n){ if(!seen[n.getAttribute('data-aid')]) n.remove(); });
+  };
+  function varsCss(){
+    var V=DATA.vars||{}, out='', F=DATA.fonts||{};
+    function blk(sel,o){var s='';Object.keys(o||{}).forEach(function(k){s+=k+':'+o[k]+';';});return s?sel+'{'+s+'}':'';}
+    out+=blk(':root',V.l); out+=blk('html.eyecare',V.n);
+    if(F.title) out+='header.masthead h1{font-family:'+F.title+',"Times New Roman",serif!important}';
+    if(F.body) out+='body :not(h1):not(.rcp-keep){font-family:'+F.body+',"Noto Serif TC",serif!important}';
+    return out;
+  }
+  R.applyAll=function(){
+    var root=document.documentElement; root.style.setProperty('--u',R.unit()+'px');
+    var st=document.getElementById('rcp-vars'); if(!st){st=document.createElement('style');st.id='rcp-vars';document.head.appendChild(st);}
+    var css=varsCss(); if(st.textContent!==css) st.textContent=css;
+    Object.keys(DATA.el).forEach(function(k){ var el=R.q(k); if(el) R.applyEl(el,DATA.el[k]); });
+    touched.forEach(function(el){ if(!DATA.el[el.__rk]||!document.contains(el)) R.resetEl(el); });
+    R.renderAdded();
+  };
+  var base=document.createElement('style');
+  base.textContent='.page{position:relative}.rcp-layer{position:absolute;left:0;top:0;width:100%;height:0;z-index:20;pointer-events:none}.rcp-add{position:absolute;pointer-events:auto;box-sizing:border-box}.rcp-add[data-rcp-type="text"]{white-space:pre-wrap;word-break:break-word;font-family:"Noto Serif TC",serif;font-size:calc(var(--u)*1.6);color:#1C1C1C;line-height:1.5}.rcp-add[data-rcp-type="img"]{display:block}[data-rcp-hide]{display:none!important}';
+  document.head.appendChild(base);
+  var t=0; function later(){cancelAnimationFrame(t);t=requestAnimationFrame(R.applyAll);}
+  window.addEventListener('resize',later);
+  window.addEventListener('load',later);
+  try{new MutationObserver(later).observe(document.documentElement,{attributes:true,attributeFilter:['class']});}catch(e){}
+  R.applyAll();
+})();
+
+</script>
 <script>
 const ifLines = {
   "1": {title:"台趴", text:"兩人的身分是教授與助教，非常台的paro"},
@@ -914,6 +1036,9 @@ function toggleEyeMode(){
     if(src) img.src = src.src;
   });
 })();
+</script>
+<script>
+if(/(^|[#&])edit/.test(location.hash)){var _s=document.createElement('script');_s.src='editor.js';document.body.appendChild(_s);}
 </script>
 </body>
 </html>
